@@ -1,7 +1,7 @@
 import Mathlib.Tactic
 
 /-!
-Denominator lower bound lemma (draft by Claude, not yet compiled).
+Denominator lower bound lemma (drafted by Claude, compiled with Lean 4.36.0).
 
 If x = p / q and a / b ≠ x, then q * b * |x - a / b| ≥ 1.
 Hence q ≥ 1 / (b * |x - a / b|).

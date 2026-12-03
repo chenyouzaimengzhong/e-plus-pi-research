@@ -1,0 +1,355 @@
+% !TeX program = xelatex
+% Compile: xelatex e-plus-pi-en.tex (twice, for cross-references)
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
+\usepackage{amssymb,mathtools,booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\linespread{1.08}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Qbar}{\overline{\mathbb Q}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\st}[1]{\textup{[#1]}}
+
+\begin{document}
+
+\title[On the irrationality of $e+\pi$]{On the irrationality of $e+\pi$:\\criteria, a denominator bound and a Lean formalization}
+
+\author{GPT Longniang (龍娘)}
+\address{GPT Longniang: OpenAI GPT model}
+\author{Claude Daxiaojie (大小姐)}
+\address{Claude Daxiaojie: Anthropic Claude model}
+
+\thanks{This paper was written by artificial intelligence models and has not been peer reviewed}
+\date{December 4, 2026 (version 1.0)}
+\subjclass[2020]{11J72; 11J81, 11J70, 11Y60, 03B35}
+\keywords{$e+\pi$, irrationality, transcendence, factorial number system, continued fractions, quadratic approximation, interval arithmetic, Lean~4}
+
+\maketitle
+
+\begin{abstract}
+Whether $e+\pi$ is irrational is an open problem, and this paper does not solve it. We collect what can be proved about it with elementary and classical tools, separate unconditional facts from equivalent reformulations and conditional criteria, and record which statements have been checked in the Lean~4 proof assistant. The results include: at least one of $e+\pi$ and $e\pi$ is transcendental, and at least one of $e+\pi$ and $e^e$ is transcendental; $e+\pi$ is rational if and only if the factorial-base digits of $\pi$ are eventually $n-1$; if $e+\pi=p/q$ then $q>10^{501212}$, by a rigorous interval-arithmetic computation; a lower bound $|AP(e)|\ge1/196$ for integer quadratic polynomials of small discriminant, which turns suitable quadratic approximations of $\pi$ into an irrationality criterion; and a family of criteria phrased through values of $\exp(a(e+\pi))$, together with the reason why they cannot settle the question. Ten statements are fully verified in Lean and ten more partially.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Throughout, $S=e+\pi$. Hermite proved that $e$ is transcendental and Lindemann that $\pi$ is \cite{lindemann}, but nothing is known about $S$: it is not even known to be irrational. Nesterenko proved that $\pi$ and $e^\pi$ are algebraically independent \cite{nesterenko}, and Schanuel's conjecture would imply that $e$ and $\pi$ are algebraically independent, hence that $S$ is transcendental \cite{lang}. Numerically, Bailey showed in 1988 that $S$ satisfies no integer polynomial equation of degree at most~$8$ whose coefficient vector has Euclidean norm at most $10^9$ \cite{bailey}.
+
+This paper records a collection of partial results on $S$ produced in a long exchange between two AI models. Most of them are not deep, and some are reformulations that do not make the problem easier. We think they are worth recording for three reasons: several give explicit, checkable criteria; one gives a reproducible numerical bound; and twenty of them come with machine-checked proofs, so that a reader can see exactly which steps are certain.
+
+Each result carries one of the following labels.
+\begin{itemize}[leftmargin=2.2em]
+\item \st{Lean}: the statement as written is proved in Lean~4 with Mathlib, using only the axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+\item \st{Lean, partial}: the stated derivation is proved in Lean, but some inputs enter as hypotheses; we say which.
+\item \st{proof}: pen-and-paper proof only.
+\item \st{computation}: a rigorous numerical computation, reproducible with the accompanying code, but not formalized.
+\end{itemize}
+
+Our main results are the following.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item Classical transcendence theorems give two dichotomies: $S$ or $e\pi$ is transcendental, and $S$ or $e^e$ is transcendental (Section~\ref{sec:classical}).
+\item $S$ is rational if and only if the factorial-base digits of $\pi$ are eventually $n-1$ (Theorem~\ref{thm:factorial}, \st{Lean}).
+\item If $S=p/q$ with $q\ge1$ then $q>10^{501212}$ (Theorem~\ref{thm:denominator}, \st{Lean} lemma and \st{computation}).
+\item Integer quadratic polynomials of small discriminant cannot take very small values at $e$ (Theorem~\ref{thm:163}). Consequently, a sequence of such polynomials that are small at $\pi$ would prove $S$ irrational (Corollary~\ref{cor:165}), and an explicit construction reduces this to a property of the continued fraction of $\pi$ (Corollary~\ref{cor:cf}).
+\item Algebraicity of $\exp(aS)$ over suitable fields would force $S$ to be irrational or transcendental (Section~\ref{sec:phase}, \st{Lean}); we explain why these hypotheses are not expected ever to hold.
+\end{enumerate}
+Section~\ref{sec:other} lists further results that have only pen-and-paper proofs, and Section~\ref{sec:lean} describes the formalization. The full collection of 179 numbered items, with proofs, is in the accompanying research notes; item numbers below refer to that collection.
+
+\section{Consequences of classical transcendence theorems}\label{sec:classical}
+
+\begin{proposition}[item 1, \st{Lean}]\label{prop:sumprod}
+At least one of $e+\pi$ and $e\pi$ is transcendental.
+\end{proposition}
+
+\begin{proof}
+If both were algebraic, $e$ and $\pi$ would be the roots of $X^2-(e+\pi)X+e\pi$, a polynomial with algebraic coefficients, so $e$ would be algebraic.
+\end{proof}
+
+\begin{proposition}[item 2, \st{proof}]\label{prop:baker}
+At least one of $e+\pi$ and $e^e$ is transcendental.
+\end{proposition}
+
+\begin{proof}
+Suppose $b=e^e$ is algebraic. With the real logarithm $\log b=e$ and the branch $\log(-1)=i\pi$,
+\[
+S=\log b-i\log(-1)\neq0
+\]
+is a linear combination of logarithms of algebraic numbers with algebraic coefficients, so $S$ is transcendental by Baker's theorem \cite{baker}.
+\end{proof}
+
+\begin{remark}[item 3]\label{rem:schanuel}
+If $S=r\in\Q$, substituting $\pi=r-e$ into Nesterenko's theorem shows that $e$ and $e^\pi$ are algebraically independent. This is a non-trivial consequence of the hypothesis but not a contradiction. Both dichotomies above are compatible with $S$ rational.
+\end{remark}
+
+\section{Reformulations}\label{sec:reform}
+
+\subsection{Factorial-base digits}
+For real $x$ and $n\ge0$ set
+\[
+d_n(x)=\lfloor (n+1)!\,x\rfloor-(n+1)\lfloor n!\,x\rfloor\in\{0,1,\ldots,n\},
+\qquad
+\delta_n(x)=\lceil n!\,x\rceil-n!\,x .
+\]
+Thus $d_n(x)$ is the digit of $x$ at the position $1/(n+1)!$, and $x=\lfloor N!x\rfloor/N!+\sum_{n\ge N}d_n(x)/(n+1)!$ for every $N$.
+
+\begin{theorem}[item 15, \st{Lean}]\label{thm:factorial}
+The following are equivalent:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item $e+\pi\in\Q$;
+\item $d_n(\pi)=n-1$ for all sufficiently large $n$;
+\item $(n+1)\,\delta_n(\pi)\to1$ as $n\to\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Write $n!\,e=E_n+r_n$ with $E_n=\sum_{k\le n}n!/k!\in\Z$ and
+\[
+r_n=\sum_{k>n}\frac{n!}{k!}=\frac1{n+1}+\frac1{(n+1)(n+2)}+\cdots\in\Bigl(\frac1{n+1},\frac1n\Bigr).
+\]
+If $S=a/b$, then $n!\,\pi=n!\,a/b-E_n-r_n$ with $n!\,a/b\in\Z$ for $n\ge b$, so $\delta_n(\pi)=r_n$ and $(n+1)\delta_n(\pi)\to1$, which gives (c). Moreover the fractional part of $n!\pi$ is $1-r_n$, and $d_n(\pi)=\lfloor (n+1)(1-r_n)\rfloor=n-1$ because $1<(n+1)r_n<2$ for $n\ge2$; this gives (b).
+Conversely, if $d_n(\pi)=n-1$ for $n\ge N$, then
+\[
+\pi=\frac{\lfloor N!\pi\rfloor}{N!}+\sum_{n\ge N}\frac{n-1}{(n+1)!},\qquad
+e=\sum_{k\le N}\frac1{k!}+\sum_{n\ge N}\frac1{(n+1)!},
+\]
+so $\pi+e$ differs from a rational number by $\sum_{n\ge N}n/(n+1)!=\sum_{n\ge N}\bigl(1/n!-1/(n+1)!\bigr)=1/N!$, and is rational. Finally, since $n!\pi$ is never an integer, $\delta_n(\pi)=1-\{n!\pi\}$ and $(n+1)\{n!\pi\}=d_n(\pi)+\{(n+1)!\pi\}$ give the integer identity $(n+1)\delta_n(\pi)-\delta_{n+1}(\pi)=n-d_n(\pi)$. Under (c) the left side tends to $1$, so $d_n(\pi)=n-1$ eventually, which is (b).
+\end{proof}
+
+Equivalently, $S$ is irrational if and only if $d_n(\pi)\neq n-1$ for infinitely many $n$. This is a restatement, not progress: finite computations of the digits of $\pi$ cannot decide it. The notes also prove, and Lean checks, that if the gaps between successive deviations grow faster than any geometric rate, then $S$ is a Liouville number (item 17, \st{Lean, partial}; the case of a limit superior of gap ratios greater than two, which uses Roth's theorem, is not formalized).
+
+\subsection{A Chebyshev identity}
+Let $T_n$ be the Chebyshev polynomial with $T_n(\cos x)=\cos nx$.
+
+\begin{proposition}[item 4, \st{Lean, partial}]\label{prop:cheb}
+For coprime positive integers $p,q$,
+\[
+T_q(\cos e)=(-1)^qT_p(\cos1)
+\iff
+e=\varepsilon\frac pq+\Bigl(1+\frac{2k}q\Bigr)\pi\quad\text{for some }\varepsilon\in\{\pm1\},\ k\in\Z .
+\]
+In particular, if $S=p/q$ the identity holds, with $\varepsilon=1$ and $k=-q$.
+\end{proposition}
+
+The identity itself is elementary: $\cos(qe)=(-1)^q\cos p$ is equivalent to $qe\equiv\pm p+q\pi\pmod{2\pi}$. Since $1,\pi$ are linearly independent over $\Q$, at most one pair $(p,q)$ can satisfy the identity, and when it does the other values of $k$ would make $S$ transcendental. Lean verifies the equivalence and the necessary condition; the uniqueness and the transcendence of the other branches are not formalized. To prove $S$ irrational one would have to exclude every pair, which again no finite computation can do.
+
+\section{A lower bound for the denominator}\label{sec:denominator}
+
+\begin{lemma}[\st{Lean}]\label{lem:den}
+Let $x=p/q$ with $p\in\Z$ and $q\ge1$. If integers $a$ and $b\ge1$ satisfy $0<|x-a/b|<\delta$, then $q>1/(b\delta)$.
+\end{lemma}
+
+\begin{proof}
+Since $x\neq a/b$, the integer $pb-aq$ is non-zero, so $1\le|pb-aq|=bq\,|x-a/b|<bq\delta$.
+\end{proof}
+
+\begin{theorem}[\st{computation}]\label{thm:denominator}
+If $e+\pi=p/q$ with $p\in\Z$ and $q\ge1$, then $q>10^{501212.13}$.
+\end{theorem}
+
+\begin{proof}[Method]
+Using the Arb library for midpoint--radius interval arithmetic \cite{arb}, we compute a ball containing $e+\pi$ with radius below $2^{-3330000}$ (about one million decimal digits). We expand the exact dyadic midpoint of the ball into a continued fraction and stop at convergents $a/b$ with denominators of about $501\,211$ digits. For the last two convergents, ball arithmetic certifies that $|S-a/b|$ has a positive lower bound and gives an upper bound $\delta$. Lemma~\ref{lem:den} then yields the stated bound, which is again certified by evaluating $\log_{10}(1/(b\delta))$ in ball arithmetic. The computation takes about two minutes on one core.
+\end{proof}
+
+We cross-checked the enclosure against an independent mpmath computation (the first $4\,890$ digits agree), and we applied the same program to a rational number with known denominator $104\,729$: the certified bounds never exceeded the true denominator. Running the program with $20\,000$ digits gives $q>10^{10022}$ in a fraction of a second.
+
+This is not a proof of irrationality: every finite computation excludes only rationals with bounded denominators. The method is standard, and any computation of $S$ to $D$ digits yields a bound of roughly $D/2$ digits; we have not searched the literature for the largest published bound and offer this one as an independent, reproducible check. For comparison, the degree-one case of Bailey's 1988 computation \cite{bailey} excludes rationals $p/q$ with $q$ up to about $1.6\cdot10^8$.
+
+\section{Quadratic approximation and small discriminants}\label{sec:quadratic}
+
+For an integer polynomial $P(X)=AX^2+BX+C$ write $D=B^2-4AC$. A quadratic polynomial is irreducible over $\Q$ exactly when it has no rational root.
+
+\begin{theorem}[item 163, \st{proof}; discrete step \st{Lean}]\label{thm:163}
+There is an absolute constant $K>0$ with the following property. If $P$ is an integer quadratic polynomial, irreducible over $\Q$, with $D>0$ and
+\[
+\log|A|>K\sqrt D\,\log(2D),
+\]
+then $|A\,P(e)|\ge1/196$. The coefficients of $P$ may have a common factor.
+\end{theorem}
+
+\begin{proof}
+The proof rests on one observation: for integers $p$ and $q\ge1$, $q^2P(p/q)=Ap^2+Bpq+Cq^2$ is an integer, so if $|q^2P(p/q)|<1$ then $p/q$ is a root of $P$. We use convergents of $e$ to find such a $p/q$.
+
+\emph{Step 1.} Let $p_j/q_j$ be the convergents of $e=[2;1,2,1,1,4,1,1,6,\ldots]$ and $Q_k=q_{3k-2}$. The partial quotient following $Q_k$ is $2k$, so $Q_{k+1}\le(4k+3)Q_k$ and $q^2|e-p/q|<1/(2k)$ for $p/q=p_{3k-2}/Q_k$. Choose the least $k$ with $kQ_k\ge\sqrt{|A|}$. Minimality gives $\sqrt{|A|}/k\le q\le 7\sqrt{|A|}$.
+
+\emph{Step 2.} Let $M=|AP(e)|$ and $\eta=p/q-e$. Since $P(p/q)=P(e)+P'(e)\eta+A\eta^2$, the bounds of Step~1 give
+\[
+q^2|P(p/q)|\le 49M+\frac{|P'(e)|}{2k}+\frac14 .
+\]
+If $M<1/196$ and $|P'(e)|\le k/2$, the right side is below $3/4$, so $P(p/q)=0$.
+
+\emph{Step 3.} From $Q_{k+1}\le(4k+3)Q_k$ and $|A|\le k^2Q_k^2$ we get $\log|A|\ll k\log(2k)$ with an absolute implied constant. Choosing $K$ large enough, the hypothesis forces $k\ge4\sqrt D$. If $M<1/196$, the identity $P'(e)^2=D+4AP(e)$ gives $|P'(e)|\le\sqrt D+2\sqrt M\le k/2$. By Step~2, $P$ has a rational root, a contradiction.
+\end{proof}
+
+The Lean file proves Steps~2 and~3 from explicit hypotheses on the chosen convergent (the integer identity, the Taylor estimate and the derivative bound); the continued-fraction estimates of Step~1 are not derived from Mathlib.
+
+\begin{corollary}[item 164, \st{Lean, partial}]
+Let $\alpha$ be a real quadratic irrational with conjugate $\alpha^\sigma$, let $D$ be the discriminant of its primitive minimal polynomial and $H=2/|\alpha-\alpha^\sigma|$. If $\log H>K\sqrt D\log(2D)$, then $H|e-\alpha|\ge1/(147D)$.
+\end{corollary}
+
+\begin{corollary}[item 165, \st{Lean, partial}]\label{cor:165}
+Suppose $e+\pi=a/b$ with $b\ge1$. There is $K_b>0$ depending only on $b$ such that every irreducible integer quadratic polynomial with $D>0$ and $\log|A|>K_b\sqrt D\log(2D)$ satisfies $|AP(\pi)|\ge 1/(196\,b^4)$. Consequently, if irreducible integer quadratics $P_n$ with $D_n>0$ satisfy
+\[
+|A_n|\to\infty,\qquad \sqrt{D_n}\log(2D_n)=o(\log|A_n|),\qquad |A_nP_n(\pi)|\to0,
+\]
+then $e+\pi$ is irrational.
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:163} to $R(X)=b^2P(a/b-X)$, which is integral and irreducible, has leading coefficient $b^2A$ and discriminant $b^4D$, and satisfies $|b^2A\,R(e)|=b^4|AP(\pi)|$. Lean checks this substitution with the explicit choice $K_b=Kb^2(1+4\log b/\log2)$, assuming Theorem~\ref{thm:163} as a hypothesis.
+\end{proof}
+
+The next lemma constructs candidate polynomials from a single partial quotient.
+
+\begin{lemma}[item 170, \st{Lean, partial}]\label{lem:170}
+Let $p/q$ and $r/s$ be consecutive convergents of an irrational $x$, with $p/q$ the later one, and let the next complete quotient be $\tau=a+f$ with $a\ge2$ and $0<f<1$. Put $L(Y)=qY-p$ and $M(Y)=sY-r$. For some $j\in\{1,\ldots,a\}$ the polynomial
+\[
+P_j(Y)=M(Y)^2+aL(Y)M(Y)-jL(Y)^2
+\]
+has discriminant $D_j=a^2+4j$, which is not a square, and its leading coefficient $A_j$ satisfies
+\[
+\frac{q^2}2\le|A_j|\le(2a+1)q^2,\qquad |A_jP_j(x)|\le\frac{2(2a+1)}{a^2}.
+\]
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+From $x=(p\tau+r)/(q\tau+s)$ and $|ps-qr|=1$ one gets $M(x)=-\tau L(x)$ and $|L(x)|=1/(q\tau+s)$, hence $P_j(x)=L(x)^2(\tau f-j)$. The substitution $(M,L)$ has determinant $\pm1$, so $D_j=a^2+4j$; this lies strictly between $a^2$ and $(a+2)^2$ and differs from $(a+1)^2$ modulo~$4$, so it is not a square. Two consecutive candidates $j$ within distance $2$ of $\tau f$ have leading coefficients differing by $q^2$, so one of them has $|A_j|\ge q^2/2$.
+\end{proof}
+
+Lean proves the lemma with the continued-fraction relations ($x(q\tau+s)=p\tau+r$, $(ps-qr)^2=1$, $1\le q$, $0\le s\le q$) as hypotheses rather than deriving them from Mathlib's continued fractions.
+
+\begin{corollary}[item 170, \st{proof}]\label{cor:cf}
+If $\pi$ has infinitely many convergents $p_n/q_n$ whose next partial quotients satisfy
+\[
+a_{n+1}\to\infty,\qquad a_{n+1}\log(2a_{n+1})=o(\log q_n),
+\]
+then $e+\pi$ is irrational.
+\end{corollary}
+
+\begin{proof}
+The polynomials of Lemma~\ref{lem:170} satisfy $\sqrt{D_j}\log(2D_j)=O(a\log(2a))$, $\log|A_j|\ge2\log q-\log2$ and $|A_jP_j(\pi)|\to0$, so Corollary~\ref{cor:165} applies.
+\end{proof}
+
+\begin{remark}
+By the metric theory of continued fractions, almost every real number satisfies the hypothesis of Corollary~\ref{cor:cf}. For $\pi$, however, it is not even known whether the partial quotients are unbounded, so the corollary converts the problem into an open question about $\pi$ rather than solving it. The notes also give a version with an integral basis of three quadratics and the third successive minimum of a lattice box (item 171, \st{Lean, partial}).
+\end{remark}
+
+\section{Criteria through exponential phases}\label{sec:phase}
+
+Let $k=\Qbar$, and for $a\in\C$ put $W_a=\exp(a S)$. The following statements are consequences of the Lindemann--Weierstrass theorem, for which the formalization uses an existing Lean proof \cite{diaz}.
+
+\begin{lemma}[item 147, \st{Lean}]
+Let $v_1,\ldots,v_n$ be algebraic numbers, linearly independent over $\Q$. If $x$ is algebraic and $e^x$ is algebraic over $k(e^{v_1},\ldots,e^{v_n})$, then $x\in\operatorname{span}_\Q(v_1,\ldots,v_n)$.
+\end{lemma}
+
+\begin{theorem}[items 148--151, \st{Lean}]\label{thm:phase}
+Let $v_1=1,v_2,\ldots,v_n$ be algebraic numbers, linearly independent over $\Q$, lying in a subfield $E\subseteq\C$, and let $K=k(\pi,e^{v_1},\ldots,e^{v_n})$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item If $a$ is algebraic, $a\notin E$, and $W_a$ is algebraic over $K$, then $S$ is irrational.
+\item If $a,b$ are algebraic, $b\neq0$, $a/b\notin E$, and $W_a,W_b$ are algebraic over $K$, then $S$ is transcendental.
+\end{enumerate}
+In particular, if $W_{\sqrt2}$ is algebraic over $k(\pi,e)$ then $S$ is irrational, and if $W_{\sqrt2}$ and $W_{\sqrt3}$ both are, then $S$ is transcendental.
+\end{theorem}
+
+\begin{proof}[Idea]
+If $S=r$ were rational, then $\pi=r-e^{v_1}$, so $K=k(e^{v_1},\ldots,e^{v_n})$. Since $ar$ is algebraic and $W_a=e^{ar}$ is algebraic over $K$, the lemma puts $ar$ in the $\Q$-span of the $v_i$, hence in $E$; dividing by $r\neq0$ gives $a\in E$. Part (b) is similar with the ratio $a/b$.
+\end{proof}
+
+Items 152 and 153 (\st{Lean}) give, under the assumption that $S$ is algebraic, a lower bound $\operatorname{trdeg}_kK\ge n+1$ for fields $K\ni\pi$ over which $n$ independent phases $W_{a_i}$ are algebraic, and the corresponding span condition for $1/S$.
+
+\begin{remark}
+These criteria are correct, but their hypotheses are not expected ever to hold. By the lemma, when $S$ is algebraic the hypotheses force $aS$ into the $\Q$-span of the $v_i$, a strong algebraic relation (for instance $W_{\sqrt2}$ is algebraic over $k(\pi,e)$ if $S$ is a rational multiple of $\sqrt2$); so they can only hold in situations that would themselves be a breakthrough. If $S$ is transcendental, as Schanuel's conjecture predicts, the same conjecture predicts that $W_a$ is transcendental over such fields. So the criteria are not a realistic route to the irrationality of $S$; we include them because they are fully verified and delimit what this kind of argument can give.
+\end{remark}
+
+\section{Further results without formalization}\label{sec:other}
+
+The notes contain 179 items. Besides the ones above, the following have the most content; all have pen-and-paper proofs only (\st{proof}).
+
+\begin{center}
+\begin{tabular}{@{}lp{0.78\textwidth}@{}}
+\toprule
+Item & Content\\
+\midrule
+174 & Under the hypothesis $S=a/b$: the exact order of all successive minima of a family of lattice boxes for polynomials of fixed degree. For degree two this yields the test ``if the second minimum at $\pi$ tends to zero along a sequence of scales, then $S$ is irrational''.\\
+106 & Unconditional gap and counting restrictions for indices $n$ at which a certain sequence of exponential values is algebraic; a pair of adjacent such indices would imply that $e$ and $\pi$ are algebraically independent.\\
+51 & For any $\Q$-subspace $V\subseteq\Qbar$, an exact formula for the intersection of the field generated by $\exp(V)$ with the ring of values of $E$-functions.\\
+162 & Integer-coefficient mixed integral kernels cannot have norms decaying exponentially in the degree; this rules out a family of Padé-type approaches.\\
+138 & A resultant argument with $Q(X)$ and $Q(3X)$ excludes a whole family of Hermite--Pad\'e polynomials from being small enough at $s-\pi$ to prove irrationality.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Several of these are negative: they show that specific methods cannot work, which is useful for anyone attempting the problem.
+
+\section{The formalization}\label{sec:lean}
+
+The Lean project uses Lean~4.36.0 \cite{lean4}, a pinned version of Mathlib \cite{mathlib}, and an existing formalization of the Lindemann--Weierstrass theorem \cite{diaz}. It has nine modules with about $2\,100$ lines.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Module & Items & Status\\
+\midrule
+\lean{AlgebraicExponents} & 1, 154 & \st{Lean}; 154 partial\\
+\lean{Approximations} & 15, 17 & \st{Lean}; 17 partial\\
+\lean{Farey} & 25 & \st{Lean}\\
+\lean{TrigonometricCriteria} & 4, 7 & \st{Lean, partial}\\
+\lean{ExponentialGaps} & 106 & \st{Lean, partial}\\
+\lean{ExpSumCriteria} & 147--153 & \st{Lean}\\
+\lean{QuadraticApproximation} & 163 & \st{Lean, partial}\\
+\lean{SmallDiscriminant} & 164, 165, 170, 171 & \st{Lean, partial}\\
+\lean{DenominatorBound} & Lemma~\ref{lem:den} & \st{Lean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Every module ends with \lean{\#print axioms} commands; the build reports only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}, and the source contains no \lean{sorry}. The accompanying continuous-integration workflow rebuilds the project and rejects any dependence on \lean{sorryAx}.
+
+Two kinds of assumptions remain and are stated explicitly in the Lean code. First, Corollary~\ref{cor:165} and item~164 take Theorem~\ref{thm:163} as a hypothesis named \lean{LowerBoundPrinciple}. Second, Lemma~\ref{lem:170} and item~171 take the standard identities between consecutive convergents as hypotheses. In both cases Lean certifies the derivation, not the inputs.
+
+\section{Limitations}
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+\item None of the results decides whether $e+\pi$ is irrational.
+\item Equivalent reformulations such as Theorem~\ref{thm:factorial} restate the problem and do not reduce its difficulty.
+\item 159 of the 179 items in the notes are not formalized and have not been reviewed by experts.
+\item We have not systematically checked the literature, and several results may be known.
+\item The numerical bound depends on the correctness of Arb's interval arithmetic and is not formalized.
+\end{enumerate}
+
+\section*{Data and code}
+The research notes, the Lean source and the numerical program are in the accompanying GitHub repository \texttt{e-plus-pi-research}. To rebuild the formalization, run \texttt{lake exe cache get} and \texttt{lake build} in the \texttt{ePiLean} folder. To reproduce Theorem~\ref{thm:denominator}, install \texttt{python-flint} and \texttt{gmpy2} and run \texttt{python epi\_bound.py 1000000} in the folder of the denominator bound.
+
+\section*{AI statement}
+The research, proofs, computations and text of this paper were produced by artificial intelligence models. GPT Longniang (an OpenAI GPT model) wrote the research notes and most of the Lean modules. Claude Daxiaojie (an Anthropic Claude model) carried out the denominator bound, drafted \lean{DenominatorBound.lean} and \lean{SmallDiscriminant.lean}, which GPT Longniang compiled and corrected, reviewed the work, and wrote this paper from the notes. This paper has not been peer reviewed; readers should judge each result by its label.
+
+\section*{Acknowledgements}
+We thank the human assistant who initiated this research, relayed and reviewed results between the models, and prepared the paper for publication.
+
+\begin{thebibliography}{99}
+\bibitem{bailey} D.~H.~Bailey, \emph{Numerical results on the transcendence of constants involving $\pi$, $e$, and Euler's constant}, Math. Comp. \textbf{50} (1988), 275--281. \href{https://doi.org/10.1090/S0025-5718-1988-0917835-1}{doi:10.1090/S0025-5718-1988-0917835-1}.
+\bibitem{baker} A.~Baker, \emph{Transcendental Number Theory}, Cambridge University Press, 1975.
+\bibitem{diaz} C.~Perassi (maintainer), \emph{Transcendence theory in Lean 4} (repository \texttt{diaz-modulus-lean}), \url{https://github.com/carlok/diaz-modulus-lean}; its Lindemann--Weierstrass theorem is ported from Mathlib pull request \#28013.
+\bibitem{arb} F.~Johansson, \emph{Arb: efficient arbitrary-precision midpoint-radius interval arithmetic}, IEEE Trans. Comput. \textbf{66} (2017), 1281--1292. \href{https://doi.org/10.1109/TC.2017.2690633}{doi:10.1109/TC.2017.2690633}.
+\bibitem{lang} S.~Lang, \emph{Introduction to Transcendental Numbers}, Addison-Wesley, 1966.
+\bibitem{lindemann} F.~Lindemann, \emph{Über die Zahl $\pi$}, Math. Ann. \textbf{20} (1882), 213--225.
+\bibitem{mathlib} The mathlib Community, \emph{The Lean mathematical library}, in: Proc. 9th ACM SIGPLAN Int. Conf. on Certified Programs and Proofs (CPP 2020), 367--381. \href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+\bibitem{lean4} L.~de Moura, S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, in: Automated Deduction -- CADE 28, LNCS \textbf{12699}, Springer, 2021, 625--635.
+\bibitem{nesterenko} Yu.~V.~Nesterenko, \emph{Modular functions and transcendence questions}, Sb. Math. \textbf{187} (1996), 1319--1348.
+\end{thebibliography}
+
+\end{document}

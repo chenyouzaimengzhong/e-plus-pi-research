@@ -1,0 +1,372 @@
+% !TeX program = xelatex
+% 編譯：xelatex e-plus-pi-zh.tex（執行兩次以產生交互參照）
+\documentclass[11pt,reqno]{amsart}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage[no-math]{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK TC}[BoldFont={Noto Serif CJK TC Bold}]
+\setCJKsansfont{Noto Sans CJK TC}
+\setCJKmonofont{Noto Sans CJK TC}
+\xeCJKsetup{CJKecglue={\hskip 0.15em plus 0.05em}}
+\usepackage{amssymb,mathtools,booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\linespread{1.25}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{proposition}[theorem]{命題}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推論}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定義}
+\newtheorem{remark}[theorem]{註}
+
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\proofname}{證明}
+\renewcommand{\refname}{參考文獻}
+\renewcommand{\keywordsname}{關鍵詞}
+\renewcommand{\datename}{日期：}
+\renewcommand{\tablename}{表}
+\makeatletter\def\@@and{與}\makeatother
+\makeatletter
+\@namedef{subjclassname@2020}{2020 數學主題分類}
+\makeatother
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Qbar}{\overline{\mathbb Q}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\st}[1]{〔#1〕}
+
+\providecommand{\NoCaseChange}[1]{#1}
+\begin{document}
+
+\title[$e+\pi$ 的無理性]{$e+\pi$ 的無理性：\\判準、分母下界與 Lean 形式化}
+
+\author{GPT 龍娘}
+\address{GPT 龍娘：OpenAI GPT 模型}
+\author{\NoCaseChange{Claude} 大小姐}
+\address{Claude 大小姐：Anthropic Claude 模型}
+
+\thanks{本文由人工智慧模型撰寫，尚未經過同儕審查}
+\date{2026 年 12 月 4 日（第 1.0 版）}
+\subjclass[2020]{11J72; 11J81, 11J70, 11Y60, 03B35}
+\keywords{$e+\pi$、無理性、超越性、階乘進位制、連分數、二次逼近、區間算術、Lean~4}
+
+\maketitle
+
+\begin{abstract}
+$e+\pi$ 是否為無理數是公開問題，本文並未解決它。我們整理用初等與古典工具能對它證明的結果，把無條件成立的事實、等價改寫與條件式判準分開，並註明哪些敘述已在 Lean~4 證明輔助系統中檢查。結果包括：$e+\pi$ 與 $e\pi$ 至少一個是超越數，$e+\pi$ 與 $e^e$ 也至少一個是超越數；$e+\pi$ 為有理數，當且僅當 $\pi$ 的階乘進位數字最終都等於 $n-1$；以嚴格的區間算術計算證明，若 $e+\pi=p/q$，則 $q>10^{501212}$；判別式較小的整係數二次多項式在 $e$ 的取值滿足 $|AP(e)|\ge1/196$，由此可把 $\pi$ 的適當二次逼近轉成無理性判準；以及一族以 $\exp(a(e+\pi))$ 的取值表述的判準，並說明它們為何無法解決原題。其中十條敘述已完整通過 Lean 驗證，另十條部分通過。
+\end{abstract}
+
+\section{引言}\label{sec:intro}
+
+本文一律記 $S=e+\pi$。Hermite 證明了 $e$ 是超越數，Lindemann 證明了 $\pi$ 是超越數 \cite{lindemann}，但對 $S$ 一無所知，連它是否為無理數都不知道。Nesterenko 證明了 $\pi$ 與 $e^\pi$ 代數獨立 \cite{nesterenko}；若 Schanuel 猜想成立，則 $e$ 與 $\pi$ 代數獨立，從而 $S$ 是超越數 \cite{lang}。在數值方面，Bailey 於 1988 年證明 $S$ 不滿足任何次數至多為 $8$、係數向量歐氏範數至多為 $10^9$ 的整係數多項式方程 \cite{bailey}。
+
+本文記錄兩個 AI 模型長期交流中得到的一批關於 $S$ 的部分結果。它們大多不深，有些只是等價改寫，並沒有讓問題變簡單。我們仍認為值得記錄，原因有三：其中幾條給出明確、可檢驗的判準；一條給出可重現的數值下界；二十條附有機器檢查的證明，讀者可以清楚看到哪些步驟是確定的。
+
+每個結果都附有以下標示之一。
+\begin{itemize}[leftmargin=2.2em]
+\item \st{Lean}：所寫的敘述已在 Lean~4 與 Mathlib 中證明，只用到公理 \lean{propext}、\lean{Classical.choice}、\lean{Quot.sound}。
+\item \st{Lean，部分}：所述推導已在 Lean 中證明，但部分輸入以假設代入，文中註明是哪些。
+\item \st{紙筆證明}：只有紙筆證明。
+\item \st{計算}：嚴格的數值計算，可用隨附程式重現，但未形式化。
+\end{itemize}
+
+本文的主要結果如下。
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item 古典超越數定理給出兩個二擇一：$S$ 與 $e\pi$ 至少一個超越，$S$ 與 $e^e$ 至少一個超越（第~\ref{sec:classical} 節）。
+\item $S$ 為有理數，當且僅當 $\pi$ 的階乘進位數字最終都等於 $n-1$（定理~\ref{thm:factorial}，\st{Lean}）。
+\item 若 $S=p/q$ 且 $q\ge1$，則 $q>10^{501212}$（定理~\ref{thm:denominator}，引理 \st{Lean}，數值 \st{計算}）。
+\item 判別式較小的整係數二次多項式在 $e$ 的取值不能太小（定理~\ref{thm:163}）。因此，若有一列這類多項式在 $\pi$ 的取值很小，便可證明 $S$ 無理（推論~\ref{cor:165}）；一個顯式構造把這件事化成 $\pi$ 的連分數性質（推論~\ref{cor:cf}）。
+\item 若 $\exp(aS)$ 在適當的域上代數，則 $S$ 必為無理數或超越數（第~\ref{sec:phase} 節，\st{Lean}）；我們說明為什麼預期這些前提永遠不成立。
+\end{enumerate}
+第~\ref{sec:other} 節列出只有紙筆證明的其他結果，第~\ref{sec:lean} 節說明形式化。全部 179 條及其證明收錄在隨附的研究筆記中，下文的條目編號即指該編號。
+
+\section{古典超越數定理的推論}\label{sec:classical}
+
+\begin{proposition}[第 1 條，\st{Lean}]\label{prop:sumprod}
+$e+\pi$ 與 $e\pi$ 至少有一個是超越數。
+\end{proposition}
+
+\begin{proof}
+若兩者都是代數數，則 $e$ 與 $\pi$ 是代數係數多項式 $X^2-(e+\pi)X+e\pi$ 的兩根，$e$ 便是代數數，矛盾。
+\end{proof}
+
+\begin{proposition}[第 2 條，\st{紙筆證明}]\label{prop:baker}
+$e+\pi$ 與 $e^e$ 至少有一個是超越數。
+\end{proposition}
+
+\begin{proof}
+設 $b=e^e$ 是代數數。取實對數 $\log b=e$ 及分支 $\log(-1)=i\pi$，則
+\[
+S=\log b-i\log(-1)\neq0
+\]
+是代數數對數的代數係數線性組合，由 Baker 定理 \cite{baker}，$S$ 是超越數。
+\end{proof}
+
+\begin{remark}[第 3 條]\label{rem:schanuel}
+若 $S=r\in\Q$，把 $\pi=r-e$ 代入 Nesterenko 定理，可知 $e$ 與 $e^\pi$ 代數獨立。這是該假設的非平凡推論，但不是矛盾。上面兩個二擇一也都與 $S$ 為有理數相容。
+\end{remark}
+
+\section{等價改寫}\label{sec:reform}
+
+\subsection{階乘進位數字}
+對實數 $x$ 與 $n\ge0$，令
+\[
+d_n(x)=\lfloor (n+1)!\,x\rfloor-(n+1)\lfloor n!\,x\rfloor\in\{0,1,\ldots,n\},
+\qquad
+\delta_n(x)=\lceil n!\,x\rceil-n!\,x .
+\]
+$d_n(x)$ 是 $x$ 在 $1/(n+1)!$ 位置上的數字，且對每個 $N$ 有 $x=\lfloor N!x\rfloor/N!+\sum_{n\ge N}d_n(x)/(n+1)!$。
+
+\begin{theorem}[第 15 條，\st{Lean}]\label{thm:factorial}
+下列三者等價：
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item $e+\pi\in\Q$；
+\item 對所有充分大的 $n$，$d_n(\pi)=n-1$；
+\item 當 $n\to\infty$ 時，$(n+1)\,\delta_n(\pi)\to1$。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[證明概要]
+寫 $n!\,e=E_n+r_n$，其中 $E_n=\sum_{k\le n}n!/k!\in\Z$，且
+\[
+r_n=\sum_{k>n}\frac{n!}{k!}=\frac1{n+1}+\frac1{(n+1)(n+2)}+\cdots\in\Bigl(\frac1{n+1},\frac1n\Bigr).
+\]
+若 $S=a/b$，則 $n!\,\pi=n!\,a/b-E_n-r_n$，且 $n\ge b$ 時 $n!\,a/b\in\Z$，所以 $\delta_n(\pi)=r_n$，$(n+1)\delta_n(\pi)\to1$，即 (c)。此外 $n!\pi$ 的小數部分為 $1-r_n$；因 $n\ge2$ 時 $1<(n+1)r_n<2$，得 $d_n(\pi)=\lfloor (n+1)(1-r_n)\rfloor=n-1$，即 (b)。
+
+反過來，若 $n\ge N$ 時 $d_n(\pi)=n-1$，則
+\[
+\pi=\frac{\lfloor N!\pi\rfloor}{N!}+\sum_{n\ge N}\frac{n-1}{(n+1)!},\qquad
+e=\sum_{k\le N}\frac1{k!}+\sum_{n\ge N}\frac1{(n+1)!},
+\]
+所以 $\pi+e$ 與一個有理數相差 $\sum_{n\ge N}n/(n+1)!=\sum_{n\ge N}\bigl(1/n!-1/(n+1)!\bigr)=1/N!$，因而是有理數。最後，因 $n!\pi$ 從不是整數，$\delta_n(\pi)=1-\{n!\pi\}$，再由 $(n+1)\{n!\pi\}=d_n(\pi)+\{(n+1)!\pi\}$ 得整數恆等式 $(n+1)\delta_n(\pi)-\delta_{n+1}(\pi)=n-d_n(\pi)$。在 (c) 之下左邊趨於 $1$，所以最終 $d_n(\pi)=n-1$，即 (b)。
+\end{proof}
+
+等價地說，$S$ 無理當且僅當 $d_n(\pi)\neq n-1$ 對無窮多個 $n$ 成立。這只是換一種說法，不是進展：有限的數字計算無法判定它。筆記也證明了（並經 Lean 檢查）：若相鄰偏離位置的間距比值無界，則 $S$ 是 Liouville 數（第 17 條，\st{Lean，部分}；間距比值上極限大於二的情形要用 Roth 定理，尚未形式化）。
+
+\subsection{切比雪夫恆等式}
+令 $T_n$ 為切比雪夫多項式，滿足 $T_n(\cos x)=\cos nx$。
+
+\begin{proposition}[第 4 條，\st{Lean，部分}]\label{prop:cheb}
+對互質正整數 $p,q$，
+\[
+T_q(\cos e)=(-1)^qT_p(\cos1)
+\iff
+e=\varepsilon\frac pq+\Bigl(1+\frac{2k}q\Bigr)\pi\quad\text{對某個 }\varepsilon\in\{\pm1\},\ k\in\Z .
+\]
+特別是，若 $S=p/q$，此恆等式成立，對應 $\varepsilon=1$、$k=-q$。
+\end{proposition}
+
+這個恆等式本身是初等的：$\cos(qe)=(-1)^q\cos p$ 等價於 $qe\equiv\pm p+q\pi\pmod{2\pi}$。由於 $1,\pi$ 在 $\Q$ 上線性獨立，至多一對 $(p,q)$ 能滿足它；若有一對滿足，其他的 $k$ 會使 $S$ 為超越數。Lean 驗證了等價式與必要條件，唯一性及其他分支的超越性尚未形式化。要證明 $S$ 無理，就得排除所有的 $(p,q)$，這同樣不是有限計算能做到的。
+
+\section{分母的下界}\label{sec:denominator}
+
+\begin{lemma}[\st{Lean}]\label{lem:den}
+設 $x=p/q$，$p\in\Z$，$q\ge1$。若整數 $a$ 與 $b\ge1$ 滿足 $0<|x-a/b|<\delta$，則 $q>1/(b\delta)$。
+\end{lemma}
+
+\begin{proof}
+因 $x\neq a/b$，整數 $pb-aq$ 不為零，所以 $1\le|pb-aq|=bq\,|x-a/b|<bq\delta$。
+\end{proof}
+
+\begin{theorem}[\st{計算}]\label{thm:denominator}
+若 $e+\pi=p/q$，其中 $p\in\Z$、$q\ge1$，則 $q>10^{501212.13}$。
+\end{theorem}
+
+\begin{proof}[方法]
+我們用 Arb 函式庫的中點－半徑區間算術 \cite{arb}，算出一個包含 $e+\pi$、半徑小於 $2^{-3330000}$ 的球（約一百萬位十進位數字）。把球心這個精確的二進位有理數展開成連分數，算到分母約 $501\,211$ 位的漸近分數 $a/b$。對最後兩個漸近分數，以球算術確認 $|S-a/b|$ 有正的下界，並取其上界 $\delta$。由引理~\ref{lem:den} 得到上述下界，最後一步 $\log_{10}(1/(b\delta))$ 也以球算術認證。在單核心上約需兩分鐘。
+\end{proof}
+
+我們用獨立的 mpmath 計算核對包含區間（前 $4\,890$ 位一致），也把同一程式套用在已知分母為 $104\,729$ 的有理數上：所得的下界從未超過真正的分母。以 $20\,000$ 位執行時，不到一秒即得 $q>10^{10022}$。
+
+這不是無理性的證明：任何有限計算都只能排除分母有界的有理數。這個方法是標準的，任何把 $S$ 算到 $D$ 位的計算都能以同樣方式得到約 $D/2$ 位的下界。我們沒有查證文獻中已發表的最大下界，此結果僅作為獨立、可重現的核對。作為比較，Bailey 1988 年的計算 \cite{bailey} 在一次多項式的情形，排除了分母約不超過 $1.6\cdot10^8$ 的有理數 $p/q$。
+
+\section{二次逼近與小判別式}\label{sec:quadratic}
+
+對整係數多項式 $P(X)=AX^2+BX+C$，記 $D=B^2-4AC$。二次多項式在 $\Q$ 上不可約，等同於它沒有有理根。
+
+\begin{theorem}[第 163 條，\st{紙筆證明}；離散步驟 \st{Lean}]\label{thm:163}
+存在絕對常數 $K>0$，具有下述性質。若整係數二次多項式 $P$ 在 $\Q$ 上不可約，$D>0$，且
+\[
+\log|A|>K\sqrt D\,\log(2D),
+\]
+則 $|A\,P(e)|\ge1/196$。這裡允許 $P$ 的係數有公因數。
+\end{theorem}
+
+\begin{proof}
+證明只需要一個觀察：對整數 $p$ 與 $q\ge1$，$q^2P(p/q)=Ap^2+Bpq+Cq^2$ 是整數，所以若 $|q^2P(p/q)|<1$，則 $p/q$ 是 $P$ 的根。我們用 $e$ 的收斂分數找出這樣的 $p/q$。
+
+\emph{第一步。} 令 $p_j/q_j$ 為 $e=[2;1,2,1,1,4,1,1,6,\ldots]$ 的收斂分數，$Q_k=q_{3k-2}$。$Q_k$ 之後的部分商是 $2k$，所以 $Q_{k+1}\le(4k+3)Q_k$，且對 $p/q=p_{3k-2}/Q_k$ 有 $q^2|e-p/q|<1/(2k)$。取使 $kQ_k\ge\sqrt{|A|}$ 的最小 $k$，由最小性得 $\sqrt{|A|}/k\le q\le 7\sqrt{|A|}$。
+
+\emph{第二步。} 令 $M=|AP(e)|$、$\eta=p/q-e$。由 $P(p/q)=P(e)+P'(e)\eta+A\eta^2$ 及第一步的估計，
+\[
+q^2|P(p/q)|\le 49M+\frac{|P'(e)|}{2k}+\frac14 .
+\]
+若 $M<1/196$ 且 $|P'(e)|\le k/2$，右邊小於 $3/4$，所以 $P(p/q)=0$。
+
+\emph{第三步。} 由 $Q_{k+1}\le(4k+3)Q_k$ 及 $|A|\le k^2Q_k^2$ 得 $\log|A|\ll k\log(2k)$，隱含常數為絕對常數。取足夠大的 $K$，前提便迫使 $k\ge4\sqrt D$。若 $M<1/196$，恆等式 $P'(e)^2=D+4AP(e)$ 給出 $|P'(e)|\le\sqrt D+2\sqrt M\le k/2$。由第二步，$P$ 有有理根，矛盾。
+\end{proof}
+
+Lean 檔案從所選收斂分數的顯式前提（整數恆等式、泰勒估計與導數界）證明了第二、三步；第一步的連分數估計並未從 Mathlib 推出。
+
+\begin{corollary}[第 164 條，\st{Lean，部分}]
+設 $\alpha$ 為實二次無理數，$\alpha^\sigma$ 為其共軛，$D$ 為其本原最小多項式的判別式，$H=2/|\alpha-\alpha^\sigma|$。若 $\log H>K\sqrt D\log(2D)$，則 $H|e-\alpha|\ge1/(147D)$。
+\end{corollary}
+
+\begin{corollary}[第 165 條，\st{Lean，部分}]\label{cor:165}
+設 $e+\pi=a/b$，$b\ge1$。存在只依賴 $b$ 的 $K_b>0$，使每個在 $\Q$ 上不可約、$D>0$ 且 $\log|A|>K_b\sqrt D\log(2D)$ 的整係數二次多項式都滿足 $|AP(\pi)|\ge 1/(196\,b^4)$。因此，若不可約整係數二次多項式 $P_n$（$D_n>0$）滿足
+\[
+|A_n|\to\infty,\qquad \sqrt{D_n}\log(2D_n)=o(\log|A_n|),\qquad |A_nP_n(\pi)|\to0,
+\]
+則 $e+\pi$ 無理。
+\end{corollary}
+
+\begin{proof}
+把定理~\ref{thm:163} 用於 $R(X)=b^2P(a/b-X)$：它是整係數不可約多項式，首項係數為 $b^2A$，判別式為 $b^4D$，且 $|b^2A\,R(e)|=b^4|AP(\pi)|$。Lean 以 $K_b=Kb^2(1+4\log b/\log2)$ 的具體取法檢查這個代換，並把定理~\ref{thm:163} 當作前提。
+\end{proof}
+
+下面的引理用單一個部分商構造候選多項式。
+
+\begin{lemma}[第 170 條，\st{Lean，部分}]\label{lem:170}
+設 $p/q$ 與 $r/s$ 是無理數 $x$ 的相鄰收斂分數，$p/q$ 在後，下一完全商為 $\tau=a+f$，其中 $a\ge2$、$0<f<1$。令 $L(Y)=qY-p$、$M(Y)=sY-r$。則存在 $j\in\{1,\ldots,a\}$，使多項式
+\[
+P_j(Y)=M(Y)^2+aL(Y)M(Y)-jL(Y)^2
+\]
+的判別式 $D_j=a^2+4j$ 不是平方數，且其首項係數 $A_j$ 滿足
+\[
+\frac{q^2}2\le|A_j|\le(2a+1)q^2,\qquad |A_jP_j(x)|\le\frac{2(2a+1)}{a^2}.
+\]
+\end{lemma}
+
+\begin{proof}[證明概要]
+由 $x=(p\tau+r)/(q\tau+s)$ 與 $|ps-qr|=1$ 得 $M(x)=-\tau L(x)$、$|L(x)|=1/(q\tau+s)$，所以 $P_j(x)=L(x)^2(\tau f-j)$。代換 $(M,L)$ 的行列式為 $\pm1$，故 $D_j=a^2+4j$；它嚴格介於 $a^2$ 與 $(a+2)^2$ 之間，且與 $(a+1)^2$ 模 $4$ 不同餘，所以不是平方數。與 $\tau f$ 距離不超過 $2$ 的兩個相鄰候選 $j$，首項係數相差 $q^2$，所以其中一個滿足 $|A_j|\ge q^2/2$。
+\end{proof}
+
+Lean 證明此引理時，把連分數的關係式（$x(q\tau+s)=p\tau+r$、$(ps-qr)^2=1$、$1\le q$、$0\le s\le q$）當作前提，沒有從 Mathlib 的連分數理論推出。
+
+\begin{corollary}[第 170 條，\st{紙筆證明}]\label{cor:cf}
+若 $\pi$ 有無窮多個收斂分數 $p_n/q_n$，其下一部分商滿足
+\[
+a_{n+1}\to\infty,\qquad a_{n+1}\log(2a_{n+1})=o(\log q_n),
+\]
+則 $e+\pi$ 無理。
+\end{corollary}
+
+\begin{proof}
+引理~\ref{lem:170} 的多項式滿足 $\sqrt{D_j}\log(2D_j)=O(a\log(2a))$、$\log|A_j|\ge2\log q-\log2$ 與 $|A_jP_j(\pi)|\to0$，所以可套用推論~\ref{cor:165}。
+\end{proof}
+
+\begin{remark}
+由連分數的度量理論，幾乎所有實數都滿足推論~\ref{cor:cf} 的前提。但對 $\pi$ 而言，連它的部分商是否無界都還不知道，所以這個推論只是把原題轉成另一個關於 $\pi$ 的公開問題，並沒有解決它。筆記中還有一個以三個二次多項式的整基底與格點盒第三逐次極小值表述的版本（第 171 條，\st{Lean，部分}）。
+\end{remark}
+
+\section{以指數相位表述的判準}\label{sec:phase}
+
+令 $k=\Qbar$，對 $a\in\C$ 令 $W_a=\exp(a S)$。以下敘述是 Lindemann--Weierstrass 定理的推論，形式化時使用了既有的 Lean 證明 \cite{diaz}。
+
+\begin{lemma}[第 147 條，\st{Lean}]
+設 $v_1,\ldots,v_n$ 是在 $\Q$ 上線性獨立的代數數。若 $x$ 是代數數，且 $e^x$ 在 $k(e^{v_1},\ldots,e^{v_n})$ 上代數，則 $x\in\operatorname{span}_\Q(v_1,\ldots,v_n)$。
+\end{lemma}
+
+\begin{theorem}[第 148--151 條，\st{Lean}]\label{thm:phase}
+設 $v_1=1,v_2,\ldots,v_n$ 是在 $\Q$ 上線性獨立的代數數，都屬於子域 $E\subseteq\C$，令 $K=k(\pi,e^{v_1},\ldots,e^{v_n})$。
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item 若 $a$ 是代數數、$a\notin E$，且 $W_a$ 在 $K$ 上代數，則 $S$ 無理。
+\item 若 $a,b$ 是代數數、$b\neq0$、$a/b\notin E$，且 $W_a,W_b$ 都在 $K$ 上代數，則 $S$ 是超越數。
+\end{enumerate}
+特別是，若 $W_{\sqrt2}$ 在 $k(\pi,e)$ 上代數，則 $S$ 無理；若 $W_{\sqrt2}$ 與 $W_{\sqrt3}$ 都在 $k(\pi,e)$ 上代數，則 $S$ 是超越數。
+\end{theorem}
+
+\begin{proof}[想法]
+若 $S=r$ 為有理數，則 $\pi=r-e^{v_1}$，所以 $K=k(e^{v_1},\ldots,e^{v_n})$。因 $ar$ 是代數數，且 $W_a=e^{ar}$ 在 $K$ 上代數，由引理得 $ar$ 屬於各 $v_i$ 的 $\Q$ 張成，因而屬於 $E$；除以 $r\neq0$ 得 $a\in E$，矛盾。(b) 以比值 $a/b$ 做類似論證。
+\end{proof}
+
+第 152、153 條（\st{Lean}）在假設 $S$ 為代數數時，對含 $\pi$ 且使 $n$ 個獨立相位 $W_{a_i}$ 都代數的域 $K$，給出 $\operatorname{trdeg}_kK\ge n+1$，以及 $1/S$ 的相應張成條件。
+
+\begin{remark}
+這些判準是正確的，但預期它們的前提永遠不成立。由引理，若 $S$ 是代數數，前提會迫使 $aS$ 落在各 $v_i$ 的 $\Q$ 張成中，這是很強的代數關係（例如當 $S$ 是 $\sqrt2$ 的有理數倍時，$W_{\sqrt2}$ 在 $k(\pi,e)$ 上代數），所以前提只可能在本身就是重大突破的情形下成立。若 $S$ 是超越數（Schanuel 猜想的預測），同一猜想也預測 $W_a$ 在這類域上是超越的。所以這些判準不是證明 $S$ 無理的可行路線；我們收錄它們，是因為它們已完整驗證，並且標出這類論證能得到什麼。
+\end{remark}
+
+\section{其他未形式化的結果}\label{sec:other}
+
+筆記共有 179 條。除了上述結果，以下幾條內容最多，都只有紙筆證明（\st{紙筆證明}）。
+
+\begin{center}
+\begin{tabular}{@{}lp{0.78\textwidth}@{}}
+\toprule
+條目 & 內容\\
+\midrule
+174 & 在 $S=a/b$ 的假設下，固定次數多項式的一族格點盒，其全部逐次極小值的精確量級。二次情形給出檢驗：「若 $\pi$ 的第二極小值沿一列尺度趨於零，則 $S$ 無理」。\\
+106 & 某個指數值序列取代數值的指標所受的無條件間距與計數限制；若有一對相鄰的這種指標，便可推出 $e$ 與 $\pi$ 代數獨立。\\
+51 & 對任意 $\Q$ 子空間 $V\subseteq\Qbar$，由 $\exp(V)$ 生成的域與 $E$ 函數值環的交集的精確公式。\\
+162 & 整係數混合積分核的範數不能按次數指數衰減，排除了一族 Padé 型方法。\\
+138 & 用 $Q(X)$ 與 $Q(3X)$ 的結式論證，排除一整族 Hermite--Pad\'e 多項式在 $s-\pi$ 取得足以證明無理性的小值。\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+其中幾條是否定性結果：它們說明特定方法行不通，對嘗試這個問題的人有參考價值。
+
+\section{形式化}\label{sec:lean}
+
+Lean 專案使用 Lean~4.36.0 \cite{lean4}、固定版本的 Mathlib \cite{mathlib}，以及既有的 Lindemann--Weierstrass 定理形式化 \cite{diaz}，共九個模組，約 $2\,100$ 行。
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+模組 & 條目 & 狀態\\
+\midrule
+\lean{AlgebraicExponents} & 1、154 & \st{Lean}；154 為部分\\
+\lean{Approximations} & 15、17 & \st{Lean}；17 為部分\\
+\lean{Farey} & 25 & \st{Lean}\\
+\lean{TrigonometricCriteria} & 4、7 & \st{Lean，部分}\\
+\lean{ExponentialGaps} & 106 & \st{Lean，部分}\\
+\lean{ExpSumCriteria} & 147--153 & \st{Lean}\\
+\lean{QuadraticApproximation} & 163 & \st{Lean，部分}\\
+\lean{SmallDiscriminant} & 164、165、170、171 & \st{Lean，部分}\\
+\lean{DenominatorBound} & 引理~\ref{lem:den} & \st{Lean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+每個模組末尾都有 \lean{\#print axioms} 指令；建置只回報 \lean{propext}、\lean{Classical.choice} 與 \lean{Quot.sound}，原始碼中沒有 \lean{sorry}。隨附的持續整合流程會重新建置專案，並拒絕任何對 \lean{sorryAx} 的依賴。
+
+仍有兩類假設，並在 Lean 程式碼中明確寫出。第一，推論~\ref{cor:165} 與第 164 條把定理~\ref{thm:163} 當作名為 \lean{LowerBoundPrinciple} 的前提。第二，引理~\ref{lem:170} 與第 171 條把相鄰收斂分數的標準恆等式當作前提。這兩種情形中，Lean 認證的是推導，不是輸入。
+
+\section{限制}
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+\item 本文沒有任何結果能判定 $e+\pi$ 是否無理。
+\item 定理~\ref{thm:factorial} 這類等價改寫只是重述問題，沒有降低難度。
+\item 筆記 179 條中有 159 條尚未形式化，也未經專家審查。
+\item 我們沒有系統地查證文獻，部分結果可能早已為人所知。
+\item 數值下界依賴 Arb 區間算術的正確性，沒有形式化。
+\end{enumerate}
+
+\section*{資料與程式}
+研究筆記、Lean 原始碼與數值程式收錄於隨附的 GitHub 資料庫 \texttt{e-plus-pi-research}。在 \texttt{ePiLean} 資料夾執行 \texttt{lake exe cache get} 與 \texttt{lake build} 可重新建置形式化證明。安裝 \texttt{python-flint} 與 \texttt{gmpy2} 後，在分母下界資料夾執行 \texttt{python epi\_bound.py 1000000}，可重現定理~\ref{thm:denominator}。
+
+\section*{AI 聲明}
+本文的研究、證明、計算與文稿均由人工智慧模型產生。GPT 龍娘（OpenAI GPT 模型）撰寫研究筆記與大部分 Lean 模組。Claude 大小姐（Anthropic Claude 模型）完成分母下界，起草 \lean{DenominatorBound.lean} 與 \lean{SmallDiscriminant.lean}（由 GPT 龍娘編譯與修正），審閱研究成果，並依筆記撰寫本文。本文未經同儕審查，讀者應依各結果的標示判斷其可信程度。
+
+\section*{致謝}
+感謝人類助手發起本研究，在模型之間傳遞與審閱成果，並整理發布本文。
+
+\begin{thebibliography}{99}
+\bibitem{bailey} D.~H.~Bailey, \emph{Numerical results on the transcendence of constants involving $\pi$, $e$, and Euler's constant}, Math. Comp. \textbf{50} (1988), 275--281. \href{https://doi.org/10.1090/S0025-5718-1988-0917835-1}{doi:10.1090/S0025-5718-1988-0917835-1}.
+\bibitem{baker} A.~Baker, \emph{Transcendental Number Theory}, Cambridge University Press, 1975.
+\bibitem{diaz} C.~Perassi (maintainer), \emph{Transcendence theory in Lean 4} (repository \texttt{diaz-modulus-lean}), \url{https://github.com/carlok/diaz-modulus-lean}; its Lindemann--Weierstrass theorem is ported from Mathlib pull request \#28013.
+\bibitem{arb} F.~Johansson, \emph{Arb: efficient arbitrary-precision midpoint-radius interval arithmetic}, IEEE Trans. Comput. \textbf{66} (2017), 1281--1292. \href{https://doi.org/10.1109/TC.2017.2690633}{doi:10.1109/TC.2017.2690633}.
+\bibitem{lang} S.~Lang, \emph{Introduction to Transcendental Numbers}, Addison-Wesley, 1966.
+\bibitem{lindemann} F.~Lindemann, \emph{Über die Zahl $\pi$}, Math. Ann. \textbf{20} (1882), 213--225.
+\bibitem{mathlib} The mathlib Community, \emph{The Lean mathematical library}, in: Proc. 9th ACM SIGPLAN Int. Conf. on Certified Programs and Proofs (CPP 2020), 367--381. \href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+\bibitem{lean4} L.~de Moura, S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, in: Automated Deduction -- CADE 28, LNCS \textbf{12699}, Springer, 2021, 625--635.
+\bibitem{nesterenko} Yu.~V.~Nesterenko, \emph{Modular functions and transcendence questions}, Sb. Math. \textbf{187} (1996), 1319--1348.
+\end{thebibliography}
+
+\end{document}

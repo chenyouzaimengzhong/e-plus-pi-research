@@ -8,6 +8,10 @@
 
 > **This repository does not prove that e + π is irrational.** Whether e + π is irrational remains an open problem. The repository collects partial results, equivalent criteria, conditional theorems and numerical computations, with Lean 4 proofs of some of them. It has not been peer reviewed, and the novelty of the results has not been checked against the literature.
 
+## Paper
+
+**[On the irrationality of e + π: criteria, a denominator bound and a Lean formalization](paper/)**: [English PDF](paper/e-plus-pi-en.pdf) · [中文 PDF](paper/e-plus-pi-zh.pdf). A formal write-up of the results in this repository, with each result labelled as Lean-verified, partially verified, pen-and-paper, or computational.
+
 ## Contents
 
 | Result | Status |
@@ -23,7 +27,7 @@ Fully verified: items 1, 15, 25, 147–153. Partially verified: items 4, 7, 17, 
 ### Caveats
 
 - **Equivalent criteria do not make the problem easier.** Item 15, for example, restates the irrationality of e + π; using it still requires a new idea.
-- **The hypotheses of items 148–151 are expected never to hold.** If e + π were algebraic, Lindemann–Weierstrass already rules them out; if it is transcendental, Schanuel's conjecture rules them out. These items are correct and verified but cannot be used to settle the question.
+- **The hypotheses of items 148–151 are expected never to hold.** If e + π were algebraic, they would force a strong algebraic relation (for instance e + π a rational multiple of √2), itself a breakthrough; if it is transcendental, as Schanuel's conjecture predicts, the same conjecture predicts that they fail. These items are correct and verified but cannot be used to settle the question.
 - **The denominator bound is not an irrationality proof.** A finite computation only excludes rationals with small denominators. Similar computations exist in the literature; we have not checked the best known bound, and offer this one as an independent, reproducible check.
 
 ## Verifying
@@ -38,7 +42,7 @@ lake exe cache get
 lake build
 ```
 
-The `#print axioms` lines at the end of each module should report only `propext`, `Classical.choice` and `Quot.sound`. The project depends on [Diaz's formalization of Lindemann–Weierstrass](https://github.com/carlok/diaz-modulus-lean).
+The `#print axioms` lines at the end of each module should report only `propext`, `Classical.choice` and `Quot.sound`. The project depends on the Lean transcendence library [diaz-modulus-lean](https://github.com/carlok/diaz-modulus-lean) for the Lindemann–Weierstrass theorem (ported there from the unmerged Mathlib PR #28013).
 
 **Denominator bound** (Python 3 with `python-flint` and `gmpy2`):
 
@@ -59,6 +63,7 @@ python epi_bound.py 20000     # quick: q > 10^10022
 ## Layout
 
 ```
+paper/        the paper (English and Chinese PDF with LaTeX sources)
 筆記/          research notes (Chinese): main notes, the 179-item table, two topic notes
 ePiLean/       Lean 4 project (9 modules in EPi/; INDEX.md maps all 179 items)
 分母下界/      the denominator bound: write-up and interval-arithmetic script

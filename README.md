@@ -8,6 +8,10 @@
 
 > **這個資料庫沒有證明 e + π 是無理數。** e + π 是否為無理數至今仍是公開問題。這裡收錄的是一系列部分結果、等價判準、條件式定理與數值計算，以及其中一部分的 Lean 4 形式化證明。研究成品，尚未經過同儕審查，文獻上的原創性也尚未查證。
 
+## 論文
+
+**[e + π 的無理性：判準、分母下界與 Lean 形式化](paper/)**：[中文 PDF](paper/e-plus-pi-zh.pdf) · [English PDF](paper/e-plus-pi-en.pdf)。本資料庫成果的正式整理，每條結果都標明是 Lean 驗證、部分驗證、紙筆證明或數值計算。
+
 ## 內容一覽
 
 | 成果 | 狀態 |
@@ -23,7 +27,7 @@
 ### 讀這些結果時要注意
 
 - **等價判準不會讓問題變簡單。** 例如第 15 條只是把「e + π 無理」換一種說法，要用它證明無理性，仍需要新的想法。
-- **第 148–151 條的前提預期永遠不成立。** 若 e + π 是代數數，Lindemann–Weierstrass 定理已推翻這些前提；若是超越數，依 Schanuel 猜想前提也不成立。所以這幾條雖然正確且已驗證，卻無法用來證明 e + π 的性質。
+- **第 148–151 條的前提預期永遠不成立。** 若 e + π 是代數數，前提會迫使 e + π 滿足很強的代數關係（例如是 √2 的有理數倍），這本身就是重大突破；若 e + π 是超越數（Schanuel 猜想的預測），同一猜想也預測前提不成立。所以這幾條雖然正確且已驗證，卻無法用來證明 e + π 的性質。
 - **分母下界不是無理性的證明。** 任何有限計算都只能排除分母較小的有理數。類似的計算文獻上早已有人做過，這裡沒有查證目前已知的最佳下界，僅作為可重現的獨立核對。
 
 ## 建議閱讀順序
@@ -45,7 +49,7 @@ lake exe cache get
 lake build
 ```
 
-每個模組末尾的 `#print axioms` 會列出公理依賴。預期只出現 `propext`、`Classical.choice`、`Quot.sound`，不含 `sorryAx`。專案引用 [Diaz 的 Lindemann–Weierstrass 形式化](https://github.com/carlok/diaz-modulus-lean)。
+每個模組末尾的 `#print axioms` 會列出公理依賴。預期只出現 `propext`、`Classical.choice`、`Quot.sound`，不含 `sorryAx`。專案依賴 Lean 超越數論函式庫 [diaz-modulus-lean](https://github.com/carlok/diaz-modulus-lean)，使用其中的 Lindemann–Weierstrass 定理（移植自 Mathlib 尚未合併的 PR #28013）。
 
 **分母下界的數值部分**（Python 3，需要 `python-flint` 與 `gmpy2`）：
 
@@ -66,6 +70,7 @@ python epi_bound.py 20000     # 快速版，得 q > 10^10022
 ## 資料夾結構
 
 ```
+paper/        論文（中英文 PDF 與 LaTeX 原始檔）
 筆記/          研究筆記：主筆記、179 條總表、混合 Padé 專題、小判別式二次逼近專題
 ePiLean/       Lean 4 專案（EPi/ 底下 9 個模組；INDEX.md 為逐條驗證索引）
 分母下界/      分母下界的說明與區間算術程式
