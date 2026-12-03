@@ -1,0 +1,46 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean:
+    name: Lean 形式化驗證
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: 掃描禁用寫法
+        working-directory: ePiLean
+        run: |
+          if grep -nE '\bsorry\b|\badmit\b|^\s*axiom |native_decide|implemented_by|@\[extern' EPi.lean EPi/*.lean; then
+            echo "發現禁用寫法"; exit 1
+          fi
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: ePiLean
+          use-mathlib-cache: true
+      - name: 檢查公理依賴
+        working-directory: ePiLean
+        run: |
+          lake env lean EPi.lean > /dev/null
+          for f in EPi/*.lean; do lake env lean "$f"; done 2>&1 | tee axioms.log
+          if grep -q sorryAx axioms.log; then echo "有定理依賴 sorryAx"; exit 1; fi
+
+  python:
+    name: 分母下界數值重現
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install python-flint gmpy2
+      - name: 快速版（20000 位）
+        working-directory: 分母下界
+        run: python epi_bound.py 20000 | tee out.txt && grep -q "q > 10^10022" out.txt
+      - name: 完整版（100 萬位）
+        working-directory: 分母下界
+        run: python epi_bound.py 1000000 | tee out.txt && grep -q "q > 10^501212" out.txt

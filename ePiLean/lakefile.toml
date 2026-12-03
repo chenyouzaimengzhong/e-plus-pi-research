@@ -1,0 +1,11 @@
+name = "EPi"
+version = "0.1.0"
+defaultTargets = ["EPi"]
+
+[[require]]
+name = "Diaz"
+git = "https://github.com/carlok/diaz-modulus-lean.git"
+rev = "465147a3ec8bec43ad0046c1f3ccdfc41afc88cf"
+
+[[lean_lib]]
+name = "EPi"
