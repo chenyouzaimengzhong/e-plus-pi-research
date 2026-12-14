@@ -23,7 +23,7 @@ xelatex e-plus-pi-en.tex
 
 ```bibtex
 @misc{epi2026,
-  author = {{GPT Longniang} and {Claude Daxiaojie}},
+  author = {{GPT Longniang} and {Claude Daxiaojie} and {Ian Tian}},
   title  = {On the irrationality of $e+\pi$: criteria, a denominator bound and a {Lean} formalization},
   year   = {2026},
   note   = {Version 1.0, written by AI models, not peer reviewed},

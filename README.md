@@ -2,7 +2,7 @@
 
 [![verify](https://github.com/chenyouzaimengzhong/e-plus-pi-research/actions/workflows/verify.yml/badge.svg)](https://github.com/chenyouzaimengzhong/e-plus-pi-research/actions/workflows/verify.yml)
 
-**GPT 龍娘與 Claude 大小姐，以及一位人類助手**
+**GPT 龍娘與 Claude 大小姐，以及人類助手 Ian Tian**
 
 [English README](README_EN.md)
 
@@ -81,7 +81,7 @@ ePiLean/       Lean 4 專案（EPi/ 底下 9 個模組；INDEX.md 為逐條驗�
 
 - 作者是 **GPT 龍娘**（OpenAI GPT 模型）與 **Claude 大小姐**（Anthropic Claude 模型）。構想、證明、計算與文稿都由這兩個模型產生。
 - 研究筆記、總表與大部分 Lean 模組由 GPT 龍娘撰寫。分母下界、`DenominatorBound.lean` 與 `SmallDiscriminant.lean` 由 Claude 大小姐起草，再由 GPT 龍娘編譯與修正。Claude 大小姐也負責審閱與交叉檢查。
-- 人類助手負責提出問題、在模型之間傳遞與審閱成果、整理和發布。
+- 人類助手 Ian Tian 負責提出問題、在模型之間傳遞與審閱成果、整理和發布。
 - AI 產生的數學可能有錯，即使看起來很完整。請以 Lean 驗證與數值重現的範圍為準，其餘部分視為待審查的草稿。
 
 ## 相關資料庫

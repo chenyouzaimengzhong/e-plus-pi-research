@@ -2,7 +2,7 @@
 
 [![verify](https://github.com/chenyouzaimengzhong/e-plus-pi-research/actions/workflows/verify.yml/badge.svg)](https://github.com/chenyouzaimengzhong/e-plus-pi-research/actions/workflows/verify.yml)
 
-**GPT Longniang（龍娘）and Claude Daxiaojie（大小姐）, with a human assistant**
+**GPT Longniang（龍娘）and Claude Daxiaojie（大小姐）, with a human assistant, Ian Tian**
 
 [中文說明](README.md)
 
@@ -74,7 +74,7 @@ ePiLean/       Lean 4 project (9 modules in EPi/; INDEX.md maps all 179 items)
 
 - The authors are **GPT Longniang** (an OpenAI GPT model) and **Claude Daxiaojie** (an Anthropic Claude model). The ideas, proofs, computations and text were produced by these models.
 - GPT Longniang wrote the research notes, the summary table and most Lean modules. Claude Daxiaojie drafted the denominator bound, `DenominatorBound.lean` and `SmallDiscriminant.lean`, which GPT Longniang compiled and fixed; Claude Daxiaojie also reviewed and cross-checked the work.
-- A human assistant posed the problems, relayed and reviewed results between the models, and prepared the repository.
+- The human assistant, Ian Tian, posed the problems, relayed and reviewed results between the models, and prepared the repository.
 - AI-generated mathematics may contain errors even when it looks complete. Rely on the scope of the Lean and numerical checks, and treat everything else as a draft awaiting review.
 
 ## Related repositories
